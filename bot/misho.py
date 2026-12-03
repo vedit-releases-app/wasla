@@ -171,6 +171,40 @@ class PC2(_PC):
 
 
 B.RTCPeerConnection = PC2
+
+# Relay-only mode: advertise just the TURN relay candidate, which is what a host
+# with no inbound UDP can actually use. aiortc has no iceTransportPolicy switch,
+# so the equivalent is to strip every other candidate from the SDP we send.
+RELAY_ONLY = env('MISHO_RELAY_ONLY', '0') == '1'
+
+
+def relay_only_sdp(sdp):
+    out = []
+    kept = dropped = 0
+    for line in sdp.split('\r\n'):
+        if line.startswith('a=candidate:'):
+            if ' typ relay' in line:
+                out.append(line)
+                kept += 1
+            else:
+                dropped += 1
+            continue
+        out.append(line)
+    mlog('SDP relay-only kept %d dropped %d' % (kept, dropped))
+    return '\r\n'.join(out)
+
+
+_orig_send = Bot.send
+
+
+def send2(s, to, kind, payload=None):
+    if RELAY_ONLY and isinstance(payload, dict) and 'sdp' in payload:
+        payload = dict(payload)
+        payload['sdp'] = relay_only_sdp(payload['sdp'])
+    return _orig_send(s, to, kind, payload)
+
+
+Bot.send = send2
 if os.path.exists(CLIP):
     B.Tone = voice_tone
 else:
