@@ -57,3 +57,5 @@ Or directly: `pip install -r requirements.txt && python3 misho.py`.
 Measured by the bot itself, so it is visible on hosts that show no metrics.
 Watch `MEM rss` lines, or `GET /healthz`. The clip is 1.9 MB and is held in
 memory while it plays; everything else is aiortc and numpy.
+
+Deploy note: environment comes from the platform, nothing is baked into the image.
